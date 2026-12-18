@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThyroCare - متابعة ما بعد استئصال الغدة الدرقية</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #ffffff; color: #1e293b; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 20px; background: #ffffff; border-bottom: 1px solid #e2e8f0;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .menu-btn {
+      background: none; border: none; font-size: 26px; cursor: pointer;
+      color: #0f172a; padding: 4px 10px;
+    }
+    .mode-switch { display: flex; gap: 6px; }
+    .mode-btn {
+      border: 1px solid #bae6fd; background: #f0f9ff; color: #0369a1;
+      padding: 6px 12px; border-radius: 10px; font-size: 13px; cursor: pointer;
+    }
+    .mode-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; }
+    .container { max-width: 520px; margin: 0 auto; padding: 24px 18px; }
+    .center-menu { display: flex; flex-direction: column; gap: 16px; margin-top: 60px; }
+    .main-btn {
+      background: #bae6fd; color: #0c4a6e; border: none;
+      padding: 20px; border-radius: 16px; font-size: 18px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.12);
+    }
+    .card {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
+      padding: 16px; margin-bottom: 12px;
+    }
+    .danger-btn {
+      width: 100%; background: #ef4444; color: #fff; border: none;
+      padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 700;
+      cursor: pointer; margin-top: 8px;
+    }
+    .symptom-btn {
+      width: 100%; background: #e0f2fe; color: #0369a1; border: none;
+      padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600;
+      cursor: pointer; margin-top: 8px;
+    }
+    .back-btn {
+      background: none; border: 1px solid #cbd5e1; padding: 8px 14px;
+      border-radius: 10px; cursor: pointer; margin-bottom: 16px; color: #334155;
+    }
+    .status-box {
+      padding: 12px; border-radius: 10px; margin-top: 12px;
+      background: #dcfce7; color: #166534; font-weight: 600; display: none;
+    }
+    .alert-card {
+      background: #fef2f2; border: 2px solid #ef4444; border-radius: 14px;
+      padding: 16px; margin-bottom: 12px;
+    }
+    .alert-card.resolved { background: #f0fdf4; border-color: #22c55e; opacity: 0.8; }
+    .action-row { display: flex; gap: 8px; margin-top: 12px; }
+    .action-row button, .action-row a {
+      flex: 1; text-align: center; text-decoration: none;
+      padding: 10px; border-radius: 10px; font-weight: 600; font-size: 14px;
+      border: none; cursor: pointer;
+    }
+    .call-btn { background: #0284c7; color: #fff; }
+    .resolve-btn { background: #16a34a; color: #fff; }
+    .drawer {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4);
+      display: none; justify-content: flex-start; z-index: 50;
+    }
+    .drawer-content { background: #fff; width: 270px; height: 100%; padding: 20px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <button class="menu-btn" onclick="toggleDrawer(true)">⋮</button>
+    <div class="mode-switch">
+      <button id="btnPatientMode" class="mode-btn active" onclick="switchMode('patient')">واجهة المريض</button>
+      <button id="btnSupportMode" class="mode-btn" onclick="switchMode('support')">قسم الدعم (<span id="alertCount">0</span>)</button>
+    </div>
+  </div>
+
+  <div id="drawer" class="drawer" onclick="toggleDrawer(false)">
+    <div class="drawer-content" onclick="event.stopPropagation()">
+      <h3>القائمة</h3>
+      <div class="card"><strong>المريض:</strong> حيدر<br /><small>+963 000 000 000</small></div>
+      <div class="card"><a href="tel:110" style="color:#dc2626;font-weight:700;">اتصال سريع بالطوارئ</a></div>
+      <button class="back-btn" style="width:100%" onclick="toggleDrawer(false)">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="patientView" class="container">
+    <div id="homeScreen" class="center-menu">
+      <button class="main-btn" onclick="openSection('diet')">الحمية الغذائية</button>
+      <button class="main-btn" onclick="openSection('sideEffects')">الآثار الجانبية بعد الجراحة</button>
+      <button class="main-btn" onclick="openSection('faq')">أسئلة أخرى حول العملية</button>
+    </div>
+    <div id="dietScreen" class="hidden">
+      <button class="back-btn" onclick="openSection('home')">→ رجوع</button>
+      <h2>الحمية الغذائية</h2>
+      <div class="card">أطعمة طرية ودافئة في الأيام الأولى، والالتزام بتوقيت دواء الغدة حسب الطبيب.</div>
+    </div>
+    <div id="sideEffectsScreen" class="hidden">
+      <button class="back-btn" onclick="openSection('home')">→ رجوع</button>
+      <h2>الآثار الجانبية بعد الجراحة</h2>
+      <button class="danger-btn" onclick="sendAlert('اضطراب دقات القلب', 'عاجل')">⚠️ اضطراب دقات القلب</button>
+      <button class="symptom-btn" onclick="sendAlert('تنميل أو خدر', 'متوسط')">تنميل أو خدر</button>
+      <button class="symptom-btn" onclick="sendAlert('بحة الصوت / تورم الرقبة', 'متوسط')">بحة الصوت / تورم الرقبة</button>
+      <div id="patientStatus" class="status-box"></div>
+    </div>
+    <div id="faqScreen" class="hidden">
+      <button class="back-btn" onclick="openSection('home')">→ رجوع</button>
+      <h2>أسئلة أخرى حول العملية</h2>
+      <div class="card">راجع الطبيب في الموعد المحدد أو فوراً عند ضيق التنفس أو النزف.</div>
+    </div>
+  </div>
+
+  <div id="supportView" class="container hidden">
+    <h2>لوحة تنبيهات قسم الدعم الطبي</h2>
+    <div id="alertsList"></div>
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com";
+    const useFirebase = !FIREBASE_DB_URL.includes("YOUR_PROJECT_ID");
+    let lastCount = 0;
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    function toggleDrawer(show) { document.getElementById('drawer').style.display = show ? 'flex' : 'none'; }
+    function switchMode(mode) {
+      const isPatient = mode === 'patient';
+      document.getElementById('patientView').classList.toggle('hidden', !isPatient);
+      document.getElementById('supportView').classList.toggle('hidden', isPatient);
+      document.getElementById('btnPatientMode').classList.toggle('active', isPatient);
+      document.getElementById('btnSupportMode').classList.toggle('active', !isPatient);
+      if (!isPatient) loadAlerts();
+    }
+    function openSection(section) {
+      ['homeScreen', 'dietScreen', 'sideEffectsScreen', 'faqScreen'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById(section + 'Screen').classList.remove('hidden');
+    }
+    function playAlertSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.frequency.value = 880;
+        osc.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 350);
+      } catch (e) {}
+    }
+    async function sendAlert(symptom, severity) {
+      const payload = { id: 'alert_' + Date.now(), patient: 'حيدر', phone: '+963000000000', symptom, severity, time: new Date().toLocaleTimeString('ar-SY'), status: 'pending' };
+      if (useFirebase) {
+        await fetch(`${FIREBASE_DB_URL}/alerts/${payload.id}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      } else {
+        const local = JSON.parse(localStorage.getItem('thyrocare_alerts') || '[]');
+        local.unshift(payload);
+        localStorage.setItem('thyrocare_alerts', JSON.stringify(local));
+      }
+      const box = document.getElementById('patientStatus');
+      box.style.display = 'block';
+      box.textContent = `تم إرسال تنبيه "${symptom}".`;
+      loadAlerts();
+    }
+    async function resolveAlert(id) {
+      if (useFirebase) {
+        await fetch(`${FIREBASE_DB_URL}/alerts/${id}/status.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify('resolved') });
+      } else {
+        const local = JSON.parse(localStorage.getItem('thyrocare_alerts') || '[]');
+        const item = local.find(a => a.id === id);
+        if (item) item.status = 'resolved';
+        localStorage.setItem('thyrocare_alerts', JSON.stringify(local));
+      }
+      loadAlerts();
+    }
+    async function loadAlerts() {
+      let alerts = [];
+      if (useFirebase) {
+        const res = await fetch(`${FIREBASE_DB_URL}/alerts.json`);
+        const data = await res.json();
+        alerts = data ? Object.values(data).sort((a, b) => b.id.localeCompare(a.id)) : [];
+      } else {
+        alerts = JSON.parse(localStorage.getItem('thyrocare_alerts') || '[]');
+      }
+      const pending = alerts.filter(a => a.status === 'pending').length;
+      document.getElementById('alertCount').textContent = pending;
+      if (pending > lastCount) playAlertSound();
+      lastCount = pending;
+      const list = document.getElementById('alertsList');
+      list.innerHTML = alerts.length ? alerts.map(a => `
+        <div class="alert-card ${a.status === 'resolved' ? 'resolved' : ''}">
+          <strong>${a.symptom}</strong> (${a.severity})<br/><small>${a.time}</small>
+          <div class="action-row">
+            <a class="call-btn" href="tel:${a.phone}">اتصال</a>
+            ${a.status === 'pending' ? `<button class="resolve-btn" onclick="resolveAlert('${a.id}')">تمت المتابعة</button>` : `<button class="resolve-btn" disabled>مُغلق</button>`}
+          </div>
+        </div>
+      `).join('') : '<div class="card">لا توجد تنبيهات.</div>';
+    }
+    setInterval(loadAlerts, 3000);
+    loadAlerts();
+  </script>
+</body>
+</html>
