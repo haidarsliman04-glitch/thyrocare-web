@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThyroCare - متابعة ما بعد العملية</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#bae6fd" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --primary: #0284c7;
+      --primary-soft: #bae6fd;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .container { max-width: 780px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 15px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-soft { background: var(--primary-soft); color: var(--text); }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    input, textarea, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .hidden { display: none !important; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; }
+    .tab { white-space: nowrap; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .chat-box {
+      max-height: 320px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      background: #f1f5f9;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+    .msg { max-width: 82%; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+    .msg.patient { background: var(--primary); color: #fff; align-self: flex-start; }
+    .msg.support { background: #fff; border: 1px solid var(--border); align-self: flex-end; }
+    .msg small { display: block; opacity: 0.75; margin-top: 4px; font-size: 11px; }
+    .patient-item {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: #fff;
+    }
+    .patient-item.active { border-color: var(--primary); background: #f0f9ff; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 1) شاشة اختيار الدور -->
+    <section id="roleScreen" class="card">
+      <h1>ThyroCare</h1>
+      <p class="muted">اختر طريقة الدخول إلى التطبيق:</p>
+      <div class="row">
+        <button class="btn-primary" style="flex:1" onclick="chooseRole('patient')">واجهة المستخدم (المريض)</button>
+        <button class="btn-soft" style="flex:1" onclick="chooseRole('support')">واجهة الدعم الصحي</button>
+      </div>
+    </section>
+
+    <!-- 2) تسجيل دخول المريض -->
+    <section id="patientLoginScreen" class="card hidden">
+      <div class="topbar">
+        <h2>تسجيل بيانات المريض</h2>
+        <button class="btn-outline" onclick="backToRole()">تغيير الدور</button>
+      </div>
+      <label>الاسم الكامل</label>
+      <input id="pName" type="text" placeholder="مثال: أحمد محمد" />
+      <label>رقم الهاتف / الملف</label>
+      <input id="pPhone" type="tel" placeholder="مثال: 0999000000" />
+      <label>تاريخ إجراء العملية</label>
+      <input id="pDate" type="date" />
+      <button class="btn-primary" style="width:100%" onclick="savePatientProfile()">حفظ والدخول إلى الملف</button>
+    </section>
+
+    <!-- 3) واجهة المريض -->
+    <section id="patientApp" class="hidden">
+      <div class="card">
+        <div class="topbar">
+          <div>
+            <h2 id="pHeaderName">واجهة المريض</h2>
+            <div class="muted" id="pHeaderInfo"></div>
+          </div>
+          <button class="btn-outline" onclick="backToRole()">خروج</button>
+        </div>
+        <div class="tabs">
+          <button class="tab active" data-ptab="diet" onclick="switchPatientTab('diet', this)">الحمية الغذائية</button>
+          <button class="tab" data-ptab="side" onclick="switchPatientTab('side', this)">الآثار الجانبية</button>
+          <button class="tab" data-ptab="faq" onclick="switchPatientTab('faq', this)">أسئلة أخرى</button>
+          <button class="tab" data-ptab="mail" onclick="switchPatientTab('mail', this)">البريد والمحادثة</button>
+          <button class="tab" data-ptab="profile" onclick="switchPatientTab('profile', this)">الملف الشخصي</button>
+        </div>
+      </div>
+
+      <div id="ptab-diet" class="card">
+        <h3>الحمية الغذائية</h3>
+        <p class="muted">التزم بتعليمات الطبيب حول توقيت الدواء، شرب الماء، والأطعمة المناسبة بعد العملية.</p>
+      </div>
+
+      <div id="ptab-side" class="card hidden">
+        <h3>الآثار الجانبية بعد الجراحة</h3>
+        <p class="muted">راقب أي تنميل، بحة صوت، أو ألم غير معتاد، وتواصل مع الدعم الصحي عند اللزوم.</p>
+      </div>
+
+      <div id="ptab-faq" class="card hidden">
+        <h3>أسئلة أخرى حول العملية</h3>
+        <p class="muted">يمكنك إرسال أي استفسار إضافي عبر تبويب «البريد والمحادثة».</p>
+      </div>
+
+      <div id="ptab-mail" class="card hidden">
+        <h3>البريد / المحادثة مع الدعم الصحي</h3>
+        <div id="patientChatBox" class="chat-box"></div>
+        <textarea id="patientMsgInput" rows="2" placeholder="اكتب رسالتك لفريق الدعم..."></textarea>
+        <button class="btn-primary" onclick="sendMessage('patient')">إرسال الرسالة</button>
+      </div>
+
+      <div id="ptab-profile" class="card hidden">
+        <h3>الملف الشخصي</h3>
+        <label>الاسم الكامل</label>
+        <input id="editName" type="text" />
+        <label>رقم الهاتف / الملف</label>
+        <input id="editPhone" type="tel" />
+        <label>تاريخ إجراء العملية</label>
+        <input id="editDate" type="date" />
+        <button class="btn-primary" onclick="updatePatientProfile()">تحديث البيانات</button>
+      </div>
+    </section>
+
+    <!-- 4) واجهة الدعم الصحي -->
+    <section id="supportApp" class="hidden">
+      <div class="card">
+        <div class="topbar">
+          <div>
+            <h2>واجهة الدعم الصحي</h2>
+            <div class="muted">صندوق بريد المرضى والرد المباشر</div>
+          </div>
+          <button class="btn-outline" onclick="backToRole()">تغيير الدور</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>قائمة المرضى</h3>
+        <div id="supportPatientsList"></div>
+      </div>
+
+      <div id="supportChatCard" class="card hidden">
+        <h3 id="supportChatTitle">المحادثة</h3>
+        <div class="muted" id="supportChatMeta" style="margin-bottom:8px;"></div>
+        <div id="supportChatBox" class="chat-box"></div>
+        <textarea id="supportMsgInput" rows="2" placeholder="اكتب رد الدعم الصحي..."></textarea>
+        <button class="btn-primary" onclick="sendMessage('support')">إرسال الرد</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DB_KEY = 'thyrocare_db_v1';
+    let currentPatientPhone = null;
+    let selectedSupportPhone = null;
+
+    function loadDB() {
+      const raw = localStorage.getItem(DB_KEY);
+      if (!raw) return { patients: {}, messages: {} };
+      return JSON.parse(raw);
+    }
+
+    function saveDB(db) {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    }
+
+    function hideAllScreens() {
+      ['roleScreen', 'patientLoginScreen', 'patientApp', 'supportApp'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+    }
+
+    function chooseRole(role) {
+      hideAllScreens();
+      if (role === 'support') {
+        document.getElementById('supportApp').classList.remove('hidden');
+        renderSupportPatients();
+        return;
+      }
+      const db = loadDB();
+      const phones = Object.keys(db.patients);
+      if (phones.length > 0 && currentPatientPhone && db.patients[currentPatientPhone]) {
+        openPatientApp(currentPatientPhone);
+      } else {
+        document.getElementById('patientLoginScreen').classList.remove('hidden');
+      }
+    }
+
+    function backToRole() {
+      hideAllScreens();
+      document.getElementById('roleScreen').classList.remove('hidden');
+    }
+
+    function savePatientProfile() {
+      const name = document.getElementById('pName').value.trim();
+      const phone = document.getElementById('pPhone').value.trim();
+      const date = document.getElementById('pDate').value;
+      if (!name || !phone || !date) {
+        alert('يرجى تعبئة الاسم والرقم وتاريخ العملية.');
+        return;
+      }
+      const db = loadDB();
+      db.patients[phone] = { name, phone, surgeryDate: date };
+      if (!db.messages[phone]) db.messages[phone] = [];
+      saveDB(db);
+      currentPatientPhone = phone;
+      openPatientApp(phone);
+    }
+
+    function openPatientApp(phone) {
+      const db = loadDB();
+      const p = db.patients[phone];
+      if (!p) return;
+      currentPatientPhone = phone;
+      hideAllScreens();
+      document.getElementById('patientApp').classList.remove('hidden');
+      document.getElementById('pHeaderName').textContent = `مرحباً، ${p.name}`;
+      document.getElementById('pHeaderInfo').textContent = `الرقم: ${p.phone} | تاريخ العملية: ${p.surgeryDate}`;
+
+      document.getElementById('editName').value = p.name;
+      document.getElementById('editPhone').value = p.phone;
+      document.getElementById('editDate').value = p.surgeryDate;
+
+      switchPatientTab('diet', document.querySelector('.tab[data-ptab="diet"]'));
+      renderPatientChat();
+    }
+
+    function updatePatientProfile() {
+      const name = document.getElementById('editName').value.trim();
+      const phone = document.getElementById('editPhone').value.trim();
+      const date = document.getElementById('editDate').value;
+      if (!name || !phone || !date) return;
+
+      const db = loadDB();
+      const oldPhone = currentPatientPhone;
+      const oldMsgs = db.messages[oldPhone] || [];
+      delete db.patients[oldPhone];
+      delete db.messages[oldPhone];
+
+      db.patients[phone] = { name, phone, surgeryDate: date };
+      db.messages[phone] = oldMsgs;
+      saveDB(db);
+      openPatientApp(phone);
+      alert('تم تحديث ملفك الشخصي.');
+    }
+
+    function switchPatientTab(tabName, btn) {
+      ['diet', 'side', 'faq', 'mail', 'profile'].forEach(t => {
+        document.getElementById(`ptab-${t}`).classList.add('hidden');
+      });
+      document.getElementById(`ptab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (tabName === 'mail') renderPatientChat();
+    }
+
+    function renderPatientChat() {
+      const db = loadDB();
+      const msgs = db.messages[currentPatientPhone] || [];
+      const box = document.getElementById('patientChatBox');
+      box.innerHTML = msgs.length
+        ? msgs.map(m => `<div class="msg ${m.sender}">${escapeHtml(m.text)}<small>${m.time}</small></div>`).join('')
+        : '<div class="muted">لا توجد رسائل بعد. ابدأ بمراسلة الدعم الصحي.</div>';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderSupportPatients() {
+      const db = loadDB();
+      const list = document.getElementById('supportPatientsList');
+      const phones = Object.keys(db.patients);
+      if (!phones.length) {
+        list.innerHTML = '<div class="muted">لا يوجد مرضى مسجلون بعد.</div>';
+        document.getElementById('supportChatCard').classList.add('hidden');
+        return;
+      }
+      list.innerHTML = phones.map(phone => {
+        const p = db.patients[phone];
+        const active = phone === selectedSupportPhone ? 'active' : '';
+        return `
+          <div class="patient-item ${active}" onclick="selectSupportPatient('${phone}')">
+            <strong>${escapeHtml(p.name)}</strong>
+            <div class="muted">الرقم: ${escapeHtml(p.phone)} — العملية: ${escapeHtml(p.surgeryDate)}</div>
+          </div>
+        `;
+      }).join('');
+      if (selectedSupportPhone && db.patients[selectedSupportPhone]) {
+        selectSupportPatient(selectedSupportPhone);
+      }
+    }
+
+    function selectSupportPatient(phone) {
+      selectedSupportPhone = phone;
+      const db = loadDB();
+      const p = db.patients[phone];
+      if (!p) return;
+      document.getElementById('supportChatCard').classList.remove('hidden');
+      document.getElementById('supportChatTitle').textContent = `محادثة: ${p.name}`;
+      document.getElementById('supportChatMeta').textContent = `الرقم: ${p.phone} | تاريخ العملية: ${p.surgeryDate}`;
+
+      const msgs = db.messages[phone] || [];
+      const box = document.getElementById('supportChatBox');
+      box.innerHTML = msgs.length
+        ? msgs.map(m => `<div class="msg ${m.sender}">${escapeHtml(m.text)}<small>${m.sender === 'support' ? 'الدعم' : 'المريض'} • ${m.time}</small></div>`).join('')
+        : '<div class="muted">لا توجد رسائل مع هذا المريض بعد.</div>';
+      box.scrollTop = box.scrollHeight;
+      renderSupportPatients();
+    }
+
+    function sendMessage(sender) {
+      const phone = sender === 'patient' ? currentPatientPhone : selectedSupportPhone;
+      const input = document.getElementById(sender === 'patient' ? 'patientMsgInput' : 'supportMsgInput');
+      const text = input.value.trim();
+      if (!phone || !text) return;
+
+      const db = loadDB();
+      if (!db.messages[phone]) db.messages[phone] = [];
+      const now = new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
+      db.messages[phone].push({ sender, text, time: now });
+      saveDB(db);
+      input.value = '';
+
+      if (sender === 'patient') renderPatientChat();
+      else selectSupportPatient(phone);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
