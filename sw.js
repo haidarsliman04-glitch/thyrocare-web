@@ -1,4 +1,4 @@
-const CACHE_NAME = 'thyrocare-v2';
+const CACHE_NAME = 'thyrocare-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -27,10 +27,8 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // لا نتدخل بطلبات Firebase أو أي موقع خارجي أو غير GET
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // الشبكة أولاً، والكاش عند انقطاع الإنترنت
   event.respondWith(
     fetch(req)
       .then((res) => {
